@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Water Cycle Simulation - Grade 8 Science</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for beautiful educational icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter and Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        water: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            300: '#7dd3fc',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Pulse highlight animation for guided tour */
+        @keyframes pulse-highlight {
+            0%, 100% {
+                outline: 3px solid #38bdf8;
+                outline-offset: 4px;
+                box-shadow: 0 0 15px rgba(56, 189, 248, 0.6);
+            }
+            50% {
+                outline: 3px dashed #60a5fa;
+                outline-offset: 8px;
+                box-shadow: 0 0 25px rgba(96, 165, 250, 0.9);
+            }
+        }
+        .tour-active {
+            animation: pulse-highlight 2s infinite;
+            z-index: 40 !important;
+        }
+
+        /* Wave animations */
+        @keyframes waveMove {
+            0% { transform: translateX(0) translateZ(0) scaleY(1); }
+            50% { transform: translateX(-25%) translateZ(0) scaleY(0.8); }
+            100% { transform: translateX(-50%) translateZ(0) scaleY(1); }
+        }
+        .wave-anim {
+            animation: waveMove 12s linear infinite;
+        }
+
+        /* Sun glow effect */
+        @keyframes sunGlow {
+            0%, 100% { filter: drop-shadow(0 0 15px rgba(253, 224, 71, 0.6)); }
+            50% { filter: drop-shadow(0 0 35px rgba(234, 179, 8, 0.95)); }
+        }
+        .sun-active {
+            animation: sunGlow 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- App Navigation / Header -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 px-4 py-3 shadow-lg">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-sky-400 to-blue-600 p-2.5 rounded-xl shadow-md shadow-sky-500/20">
+                    <i class="fa-solid fa-droplet text-white text-xl animate-bounce"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-xl md:text-2xl bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400 bg-clip-text text-transparent">HydroExplore</h1>
+                    <p class="text-xs text-slate-400 font-medium tracking-wide">GRADE 8 INTERACTIVE WATER CYCLE SIMULATION</p>
+                </div>
+            </div>
+            
+            <!-- Quick Stats & Fact Ticker -->
+            <div class="hidden lg:flex items-center gap-6 text-sm bg-slate-800/60 py-1.5 px-4 rounded-full border border-slate-700">
+                <div class="flex items-center gap-2 text-sky-400">
+                    <i class="fa-solid fa-earth-americas"></i>
+                    <span class="font-semibold">Earth's Water:</span>
+                    <span class="text-slate-300">97% Saltwater | 3% Freshwater</span>
+                </div>
+                <div class="h-4 w-px bg-slate-700"></div>
+                <div class="flex items-center gap-2 text-yellow-400">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span class="text-slate-300 font-medium" id="fact-ticker">Water has been circulating for 3.8 billion years!</span>
+                </div>
+            </div>
+
+            <!-- Mode Selector / Reset Button -->
+            <div class="flex items-center gap-2">
+                <button id="btn-restart-tour" class="bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700" title="Restart Guided Tour">
+                    <i class="fa-solid fa-route text-sky-400"></i> Restart Tour
+                </button>
+                <button id="btn-reset-env" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-lg shadow-sky-600/20">
+                    <i class="fa-solid fa-arrows-rotate"></i> Reset Environment
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Panel: The Simulation Canvas & Interactive Display -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+            
+            <!-- The Simulation Card Container -->
+            <div class="relative bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex-1 flex flex-col min-h-[420px] md:min-h-[500px]">
+                
+                <!-- Sky/Time of Day overlay (controlled dynamically by JS) -->
+                <div id="sky-bg" class="absolute inset-0 bg-gradient-to-b from-sky-300 via-sky-100 to-sky-50 transition-all duration-1000 z-0"></div>
+                <div id="sky-overlay" class="absolute inset-0 bg-black opacity-0 transition-opacity duration-1000 pointer-events-none z-10"></div>
+                
+                <!-- SVG Vector Background & Components -->
+                <svg id="water-cycle-svg" class="absolute inset-0 w-full h-full select-none z-10" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                    
+                    <!-- Clouds Group -->
+                    <g id="svg-clouds">
+                        <!-- High condensation heavy cloud (changes opacity based on slider) -->
+                        <path id="heavy-cloud" d="M 120,90 a 25,25 0 0,1 30,-5 a 35,35 0 0,1 60,10 a 25,25 0 0,1 20,45 l -110,0 a 20,20 0 0,1 0,-50" fill="#64748b" opacity="0" class="transition-all duration-500" />
+                        <!-- Normal fluffy clouds with interactive IDs -->
+                        <path id="cloud-left" class="cursor-pointer hover:scale-105 transition-transform" d="M 80,110 a 20,20 0 0,1 25,-4 a 30,30 0 0,1 50,8 a 20,20 0 0,1 15,36 l -90,0 a 15,15 0 0,1 0,-40" fill="#f8fafc" opacity="0.9" />
+                        <path id="cloud-mid" class="cursor-pointer hover:scale-105 transition-transform" d="M 330,80 a 25,25 0 0,1 30,-5 a 40,40 0 0,1 70,10 a 25,25 0 0,1 20,45 l -120,0 a 20,20 0 0,1 0,-50" fill="#f1f5f9" opacity="0.85" />
+                        <path id="cloud-right" class="cursor-pointer hover:scale-105 transition-transform" d="M 580,100 a 18,18 0 0,1 22,-3 a 28,28 0 0,1 45,7 a 18,18 0 0,1 13,32 l -80,0 a 13,13 0 0,1 0,-36" fill="#f8fafc" opacity="0.8" />
+                    </g>
+                    
+                    <!-- Mountains & Landscape -->
+                    <!-- Far Mountains (Deep Purple-grey) -->
+                    <polygon points="-50,500 150,200 320,380 480,180 620,350 720,250 850,500" fill="#334155" />
+                    <polygon points="150,200 120,240 180,240" fill="#cbd5e1" id="snow-cap-left" class="transition-all duration-500" />
+                    <polygon points="480,180 445,225 515,225" fill="#cbd5e1" id="snow-cap-right" class="transition-all duration-500" />
+                    
+                    <!-- Midground Green Hills & Cliffs -->
+                    <path d="M -50,500 Q 150,320 300,430 T 600,380 T 850,420 L 850,500 L -50,500 Z" fill="#1e3a1e" id="landscape-vegetation" class="transition-all duration-500" />
+                    <!-- Dynamic city skyline block (Shown only if Human Impact / Urbanization is enabled) -->
+                    <g id="urban-area" class="transition-all duration-700" opacity="0" transform="translate(480, 270) scale(0.6)">
+                        <rect x="0" y="40" width="30" height="90" fill="#475569" />
+                        <rect x="35" y="10" width="40" height="120" fill="#64748b" />
+                        <rect x="80" y="55" width="25" height="75" fill="#475569" />
+                        <!-- Factory Chimney & Smoke point -->
+                        <rect x="110" y="70" width="15" height="60" fill="#334155" />
+                        <path d="M 110,70 L 125,70 L 120,65 L 115,65 Z" fill="#ef4444" />
+                        <!-- Tiny yellow lit windows -->
+                        <rect x="42" y="25" width="6" height="10" fill="#fef08a" />
+                        <rect x="58" y="25" width="6" height="10" fill="#fef08a" />
+                        <rect x="42" y="45" width="6" height="10" fill="#fef08a" />
+                        <rect x="58" y="45" width="6" height="10" fill="#fef08a" />
+                        <rect x="8" y="55" width="6" height="10" fill="#fef08a" />
+                    </g>
+                    
+                    <!-- Trees / Vegetation Group (Clickable for Transpiration) -->
+                    <g id="forest-group" class="cursor-pointer hover:brightness-110 transition-all">
+                        <!-- Forest 1 left -->
+                        <polygon points="40,360 48,340 56,360" fill="#059669" />
+                        <polygon points="35,375 48,350 61,375" fill="#047857" />
+                        <rect x="45" y="375" width="6" height="12" fill="#78350f" />
+                        <!-- Forest 2 -->
+                        <polygon points="70,380 80,355 90,380" fill="#059669" />
+                        <polygon points="65,395 80,365 95,395" fill="#047857" />
+                        <rect x="77" y="395" width="6" height="12" fill="#78350f" />
+                        <!-- Forest 3 (on the hill slope) -->
+                        <polygon points="260,370 270,345 280,370" fill="#059669" />
+                        <polygon points="255,385 270,355 285,385" fill="#065f46" />
+                        <rect x="267" y="385" width="6" height="12" fill="#78350f" />
+                    </g>
+                    
+                    <!-- Ocean, River Runoff, and Ground Hydrology -->
+                    <!-- Ocean Water (Main collector body) on bottom right/center -->
+                    <path d="M 400,500 L 400,410 Q 550,400 650,420 T 850,410 L 850,500 Z" fill="#0c4a6e" class="opacity-40" />
+                    <!-- Wavy ocean surface overlay -->
+                    <path id="ocean-body" class="cursor-pointer hover:brightness-110 transition-all" d="M 380,500 L 380,415 Q 490,402 600,418 T 850,412 L 850,500 Z" fill="#0284c7" />
+                    
+                    <!-- River Flow carving from left/mid ground to Ocean -->
+                    <path d="M 120,380 Q 200,380 290,405 T 450,425" fill="none" stroke="#0ea5e9" stroke-width="12" stroke-linecap="round" />
+                    <path d="M 120,380 Q 200,380 290,405 T 450,425" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.8" />
+                    
+                    <!-- Underground Soil Cross-Section (Infiltration & Water Table) -->
+                    <!-- Underground earth layers visible at bottom-left corner -->
+                    <path d="M -20,500 L -20,410 Q 150,380 380,415 L 380,500 Z" fill="#451a03" /> <!-- Bedrock/soil base -->
+                    <!-- Water Table overlay (Sub-surface groundwater saturation zone) -->
+                    <path id="water-table" d="M -20,500 L -20,440 Q 150,420 380,450 L 380,500 Z" fill="#0369a1" opacity="0.65" class="transition-all duration-1000" />
+                    <!-- Saturated gravel pattern helper dot marks -->
+                    <circle cx="30" cy="460" r="2" fill="#93c5fd" opacity="0.6" />
+                    <circle cx="90" cy="480" r="3" fill="#93c5fd" opacity="0.5" />
+                    <circle cx="160" cy="470" r="2" fill="#93c5fd" opacity="0.6" />
+                    <circle cx="250" cy="465" r="3" fill="#93c5fd" opacity="0.5" />
+                    <circle cx="320" cy="485" r="2" fill="#93c5fd" opacity="0.6" />
+                    
+                    <!-- Clickable Interactive hotspots (Invisible large overlays targeting learning stages) -->
+                    <!-- Hotspot: Evaporation (Ocean Area) -->
+                    <ellipse id="hotspot-evaporation" cx="620" cy="430" rx="140" ry="40" fill="transparent" stroke="rgba(56, 189, 248, 0.4)" stroke-width="1.5" stroke-dasharray="6,4" class="cursor-pointer hover:stroke-sky-400 hover:fill-sky-500/10 transition-all duration-300" />
+                    <!-- Hotspot: Condensation (Cloud Area) -->
+                    <ellipse id="hotspot-condensation" cx="410" cy="110" rx="140" ry="50" fill="transparent" stroke="rgba(251, 146, 60, 0.4)" stroke-width="1.5" stroke-dasharray="6,4" class="cursor-pointer hover:stroke-orange-400 hover:fill-orange-500/10 transition-all duration-300" />
+                    <!-- Hotspot: Transpiration (Trees/Forest) -->
+                    <ellipse id="hotspot-transpiration" cx="120" cy="360" rx="90" ry="35" fill="transparent" stroke="rgba(74, 222, 128, 0.4)" stroke-width="1.5" stroke-dasharray="6,4" class="cursor-pointer hover:stroke-emerald-400 hover:fill-emerald-500/10 transition-all duration-300" />
+                    <!-- Hotspot: Precipitation (Mid Sky to mountains) -->
+                    <ellipse id="hotspot-precipitation" cx="240" cy="220" rx="110" ry="70" fill="transparent" stroke="rgba(192, 132, 252, 0.4)" stroke-width="1.5" stroke-dasharray="6,4" class="cursor-pointer hover:stroke-purple-400 hover:fill-purple-500/10 transition-all duration-300" />
+                    <!-- Hotspot: Infiltration / Groundwater (Ground Soil) -->
+                    <ellipse id="hotspot-infiltration" cx="160" cy="445" rx="120" ry="30" fill="transparent" stroke="rgba(14, 165, 233, 0.4)" stroke-width="1.5" stroke-dasharray="6,4" class="cursor-pointer hover:stroke-sky-300 hover:fill-sky-400/10 transition-all duration-300" />
+                    <!-- Hotspot: Runoff (Mountain Ridge to River) -->
+                    <ellipse id="hotspot-runoff" cx="300" cy="300" rx="70" ry="60" fill="transparent" stroke="rgba(244, 63, 94, 0.4)" stroke-width="1.5" stroke-dasharray="6,4" class="cursor-pointer hover:stroke-rose-400 hover:fill-rose-500/10 transition-all duration-300" />
+                    
+                    <!-- Label Placements for Quick ID -->
+                    <text x="620" y="440" font-family="'Poppins', sans-serif" font-weight="700" font-size="12" fill="#e0f2fe" text-anchor="middle" class="pointer-events-none drop-shadow-md">OCEAN COLLECTION</text>
+                    <text x="140" y="455" font-family="'Poppins', sans-serif" font-weight="700" font-size="12" fill="#0c4a6e" text-anchor="middle" class="pointer-events-none">SOIL SATURATION LAYER</text>
+                </svg>
+                
+                <!-- Dynamic Interactive Canvas Layer (For Particles: Rain, Snow, Evaporation Vapors) -->
+                <canvas id="simulation-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+                
+                <!-- UI Legend Overlays inside the Sim Box -->
+                <div class="absolute top-3 left-3 bg-slate-900/90 backdrop-blur-md px-3 py-2 rounded-lg border border-slate-700/80 z-30 text-xs shadow-lg max-w-[200px]">
+                    <div class="font-bold text-sky-400 mb-1 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-nodes"></i> Legend & Status
+                    </div>
+                    <ul class="space-y-1 text-slate-300">
+                        <li class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-blue-500 rounded-full inline-block animate-pulse"></span> Evaporation Rate: <span id="status-evap-rate" class="font-bold text-white ml-auto">Normal</span></li>
+                        <li class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-sky-300 rounded-full inline-block"></span> Precip. Mode: <span id="status-precip-mode" class="font-bold text-white ml-auto">Rain</span></li>
+                        <li class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-emerald-500 rounded-full inline-block"></span> Vegetation: <span id="status-transp" class="font-bold text-white ml-auto">Dense</span></li>
+                    </ul>
+                </div>
+
+                <!-- Sun / Moon graphical anchor on absolute positioning, animated and dynamic -->
+                <div id="sun-element" class="absolute top-8 right-12 w-16 h-16 bg-yellow-300 rounded-full cursor-pointer sun-active transition-all duration-1000 z-10 flex items-center justify-center text-yellow-800 shadow-[0_0_20px_rgba(253,224,71,0.8)] hover:scale-110" title="Sun: Energy Source of Water Cycle">
+                    <i class="fa-solid fa-sun text-2xl animate-spin-slow"></i>
+                </div>
+                <!-- Night Moon alternative -->
+                <div id="moon-element" class="absolute top-8 right-12 w-14 h-14 bg-slate-100 rounded-full cursor-pointer transition-all duration-1000 z-10 opacity-0 flex items-center justify-center text-slate-800 shadow-[0_0_15px_rgba(248,250,252,0.6)] hover:scale-110 pointer-events-none" title="Moon: Gravitational energy (Tides)">
+                    <i class="fa-solid fa-moon text-xl text-slate-400"></i>
+                </div>
+                
+                <!-- Bottom Stage Navigator Alert -->
+                <div class="absolute bottom-3 right-3 left-3 bg-slate-900/95 backdrop-blur-md px-4 py-3 rounded-xl border border-sky-900/60 z-30 flex items-center justify-between shadow-xl">
+                    <div class="flex items-center gap-3">
+                        <div id="stage-badge" class="bg-sky-500/10 text-sky-400 border border-sky-400/30 font-bold text-xs uppercase px-2.5 py-1 rounded-md tracking-wider">
+                            STAGE: DETECTING...
+                        </div>
+                        <p id="stage-mini-tip" class="text-xs md:text-sm text-slate-300 font-medium">Click on any glowing dashed region above to analyze the hydrological cycle!</p>
+                    </div>
+                    <button id="btn-next-step" class="bg-sky-500 hover:bg-sky-400 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition shadow-lg shadow-sky-500/20 shrink-0">
+                        Next Stage <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Information Panel (Dynamically updates based on clicking diagram regions) -->
+            <div id="info-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl transition-all duration-300">
+                <div class="flex items-start gap-4">
+                    <div id="info-icon-box" class="p-3 bg-sky-500/10 border border-sky-500/20 text-sky-400 rounded-xl text-2xl shrink-0">
+                        <i class="fa-solid fa-circle-nodes"></i>
+                    </div>
+                    <div>
+                        <h3 id="info-title" class="font-display font-bold text-lg md:text-xl text-white">Hydrological Explorations</h3>
+                        <p id="info-desc" class="text-sm text-slate-300 mt-2 leading-relaxed">
+                            Welcome to the interactive water cycle workspace! Click any identified cycle zone (dashed orbits) or use the guided navigation button to dissect fundamental ecosystem physical processes including phase changes, energy inputs, and earth absorption.
+                        </p>
+                        
+                        <!-- Mini Checklist / Key takeaway section for 8th Grade Curriculum -->
+                        <div id="info-academic-bullet" class="mt-4 bg-slate-800/40 border border-slate-700/60 rounded-xl p-3 flex items-start gap-2 text-xs">
+                            <i class="fa-solid fa-graduation-cap text-sky-400 text-base shrink-0 mt-0.5"></i>
+                            <div>
+                                <strong class="text-slate-200">Scientific Concept Keynote:</strong>
+                                <p id="info-academic" class="text-slate-400 mt-0.5">Water continually cycles through various physical states (liquid, solid, gas) driven strictly by radiant solar heating and gravitational pull.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Environment Controls & Mini Features -->
+        <div class="lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- Ecological / Environmental Controls Panel -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <h3 class="font-display font-bold text-base text-white flex items-center gap-2 mb-4 border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-sliders text-sky-400"></i> Environmental Adjustments
+                </h3>
+                
+                <!-- Slide 1: Solar Heat / Temperature -->
+                <div class="mb-5">
+                    <div class="flex justify-between items-center text-xs font-semibold mb-1.5">
+                        <span class="text-slate-400 flex items-center gap-1">
+                            <i class="fa-solid fa-thermometer-half text-red-400"></i> Solar Heat (Temperature)
+                        </span>
+                        <span id="label-temp" class="text-red-400 font-bold bg-red-400/10 px-2 py-0.5 rounded">25°C</span>
+                    </div>
+                    <input type="range" id="slider-temp" min="0" max="45" value="25" class="w-full accent-red-500 h-2 bg-slate-800 rounded-lg cursor-pointer">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                        <span>0°C (Freezing)</span>
+                        <span>45°C (Extreme Heat)</span>
+                    </div>
+                </div>
+
+                <!-- Slide 2: Condensation Level (Cloud density) -->
+                <div class="mb-5">
+                    <div class="flex justify-between items-center text-xs font-semibold mb-1.5">
+                        <span class="text-slate-400 flex items-center gap-1">
+                            <i class="fa-solid fa-cloud text-sky-300"></i> Condensation Level
+                        </span>
+                        <span id="label-clouds" class="text-sky-300 font-bold bg-sky-300/10 px-2 py-0.5 rounded">Moderate</span>
+                    </div>
+                    <input type="range" id="slider-clouds" min="1" max="3" value="2" class="w-full accent-sky-400 h-2 bg-slate-800 rounded-lg cursor-pointer">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                        <span>Low / Clear Sky</span>
+                        <span>Overcast / Dense</span>
+                    </div>
+                </div>
+
+                <!-- Toggle Switch: Human Impacts (Deforestation vs Urbanization) -->
+                <div class="mb-5 border-t border-slate-800/80 pt-4">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-city text-amber-400 animate-pulse"></i> Human Impact: Urbanization
+                        </span>
+                        <div class="relative">
+                            <input type="checkbox" id="toggle-human" class="sr-only">
+                            <div class="w-10 h-6 bg-slate-700 rounded-full transition-colors duration-300" id="toggle-track"></div>
+                            <div class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300" id="toggle-thumb"></div>
+                        </div>
+                    </label>
+                    <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                        Enabling urbanization creates paved concrete cities, replacing natural soil infiltration routes with impervious storm surface runoff!
+                    </p>
+                </div>
+
+                <!-- Toggle Switch: Time of Day (Day / Night cycle simulation) -->
+                <div class="mb-2 border-t border-slate-800/80 pt-4">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-moon text-indigo-400"></i> Nighttime Phase
+                        </span>
+                        <div class="relative">
+                            <input type="checkbox" id="toggle-night" class="sr-only">
+                            <div class="w-10 h-6 bg-slate-700 rounded-full transition-colors duration-300" id="toggle-night-track"></div>
+                            <div class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300" id="toggle-night-thumb"></div>
+                        </div>
+                    </label>
+                    <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                        Cooling nighttime temperatures drastically decrease global evaporation rates and triggers condensation cycle patterns.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Interactive Curriculum Mini Quiz Widget -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+                <!-- Inner Decorative Sparkle -->
+                <div class="absolute -top-12 -right-12 w-24 h-24 bg-sky-500/10 rounded-full blur-xl"></div>
+                
+                <h3 class="font-display font-bold text-base text-white flex items-center gap-2 mb-3">
+                    <i class="fa-solid fa-clipboard-question text-sky-400"></i> Water Cycle Challenge
+                </h3>
+                
+                <!-- Quiz Score Meter -->
+                <div class="flex justify-between items-center text-xs font-semibold mb-3 bg-slate-800/40 p-2 rounded-lg border border-slate-800">
+                    <span class="text-slate-400">Score Tracker:</span>
+                    <span class="text-sky-400" id="quiz-score">0 / 4 Answered Correctly</span>
+                </div>
+
+                <!-- Quiz Question Container -->
+                <div id="quiz-box">
+                    <p id="quiz-question" class="text-xs md:text-sm font-medium text-slate-200 leading-relaxed mb-3">
+                        Loading challenge...
+                    </p>
+                    <div class="space-y-2" id="quiz-answers">
+                        <!-- Choices injected here -->
+                    </div>
+                    <!-- Feedback Message box -->
+                    <div id="quiz-feedback" class="hidden mt-3 p-2.5 rounded-lg text-xs leading-relaxed"></div>
+                    
+                    <!-- Next Question trigger -->
+                    <button id="btn-next-quiz" class="hidden mt-3 w-full bg-slate-800 hover:bg-slate-700 text-slate-200 py-1.5 rounded-lg text-xs font-bold transition">
+                        Next Challenge Question <i class="fa-solid fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lesson Milestones Progress Tracker -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl text-xs">
+                <h4 class="font-bold text-slate-200 mb-2.5 flex items-center gap-1.5">
+                    <i class="fa-solid fa-graduation-cap text-emerald-400"></i> 8th Grade Learning Roadmap
+                </h4>
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2" id="milestone-1">
+                        <i class="fa-solid fa-circle-check text-slate-600" id="icon-m1"></i>
+                        <span class="text-slate-400" id="text-m1">Discover Evaporation & Transpiration</span>
+                    </div>
+                    <div class="flex items-center gap-2" id="milestone-2">
+                        <i class="fa-solid fa-circle-check text-slate-600" id="icon-m2"></i>
+                        <span class="text-slate-400" id="text-m2">Examine Clouds & Condensation</span>
+                    </div>
+                    <div class="flex items-center gap-2" id="milestone-3">
+                        <i class="fa-solid fa-circle-check text-slate-600" id="icon-m3"></i>
+                        <span class="text-slate-400" id="text-m3">Observe Precipitation Varieties</span>
+                    </div>
+                    <div class="flex items-center gap-2" id="milestone-4">
+                        <i class="fa-solid fa-circle-check text-slate-600" id="icon-m4"></i>
+                        <span class="text-slate-400" id="text-m4">Differentiate Runoff and Infiltration</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Detailed Science Glossary & Curriculum Standards Bottom Tray -->
+    <section class="bg-slate-900 border-t border-slate-800 px-4 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+            <div>
+                <h4 class="font-display font-extrabold text-white mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-showers-heavy text-sky-400"></i> Critical Hydrological Glossary
+                </h4>
+                <ul class="space-y-2 text-xs text-slate-400">
+                    <li><strong class="text-slate-300">Evaporation:</strong> Transition of liquid water into dynamic water vapor gas initiated by radiant sun energy.</li>
+                    <li><strong class="text-slate-300">Transpiration:</strong> Water loss evaporation process specifically exiting through microscopic plant stomata.</li>
+                    <li><strong class="text-slate-300">Condensation:</strong> Gas water vapor condensing back to liquid water droplets forming dense clouds.</li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-display font-extrabold text-white mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-mountain text-emerald-400"></i> Soil & Mountain Runoffs
+                </h4>
+                <ul class="space-y-2 text-xs text-slate-400">
+                    <li><strong class="text-slate-300">Precipitation:</strong> Water releasing from clouds in forms of rain, hail, sleet, or snow.</li>
+                    <li><strong class="text-slate-300">Infiltration:</strong> Direct passage and gravity-driven absorption of water downwards through soil layers.</li>
+                    <li><strong class="text-slate-300">Surface Runoff:</strong> Water flowing freely over land contours, eventually restoring ocean baselines.</li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-display font-extrabold text-white mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-school text-indigo-400"></i> Next Gen Science Standards (NGSS)
+                </h4>
+                <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                    Aligns perfectly with standard <strong class="text-slate-300">MS-ESS2-4:</strong> Develop a model to describe the cycling of water through Earth's systems driven by energy from the sun and the force of gravity.
+                </p>
+                <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/50 text-[11px] text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-lightbulb text-yellow-400 animate-pulse"></i> Learn actively by toggling Urbanization to see runoff consequences!
+                </div>
+            </div>
+        </div>
+        <div class="border-t border-slate-800/80 mt-6 pt-4 text-center text-xs text-slate-500">
+            &copy; 2026 HydroExplore Edu-Simulator. Developed to assist Middle School Earth Science Curriculums. Single file local webapp.
+        </div>
+    </section>
+
+    <!-- Custom Alert Alert/Feedback Dialog inside App (Eliminating native alerts) -->
+    <div id="custom-alert-box" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center z-[100] p-4 transition-all">
+        <div class="bg-slate-900 border-2 border-sky-500 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl relative">
+            <div class="mx-auto w-12 h-12 bg-sky-500/10 text-sky-400 border border-sky-400/30 rounded-full flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-gift" id="alert-icon"></i>
+            </div>
+            <h4 class="font-display font-extrabold text-lg text-white mb-2" id="alert-title">Awesome Job!</h4>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4" id="alert-message">You have finished learning!</p>
+            <button id="alert-close" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-2 rounded-lg text-xs w-full transition">
+                Continue Studying
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Environmental & UI States
+        let temperature = 25;       // Celsius degree controls particle evaporation speed & snow thresholds
+        let cloudOvercast = 2;       // 1: low, 2: moderate, 3: heavy overcast
+        let isNight = false;         // Controls Day / Night visual gradients and cooling effects
+        let isUrbanized = false;     // Controls Infiltration degradation and runoff escalation
+
+        // Interactive Tour variables
+        const tourStages = [
+            {
+                id: 'evaporation',
+                name: 'Evaporation',
+                badge: 'Stage 1: Vaporization',
+                hotspot: 'hotspot-evaporation',
+                title: 'Evaporation Process',
+                desc: 'Solar radiant heat causes molecular movement of water in lakes and oceans to accelerate, transforming liquid water into an invisible gas called water vapor. The Sun acts as the ultimate engine powering this entire system!',
+                academic: 'Phase shift: Liquid to Gas. Solar radiation works against gravitational bounds, driving energy and moisture upwards into the lower atmosphere.',
+                milestoneIndex: 1,
+                focusElement: 'sun-element'
+            },
+            {
+                id: 'transpiration',
+                name: 'Transpiration',
+                badge: 'Stage 1.5: Plant Respiration',
+                hotspot: 'hotspot-transpiration',
+                title: 'Transpiration (Vegetation Release)',
+                desc: 'Plants pull moisture from soil through capillary action to distribute nutrients. Excess water evaporates directly into the atmosphere through microscopically small openings in leaves called stomata, contributing significantly to cloud formation.',
+                academic: 'Phase shift: Liquid to Gas. An essential process in forestry, recycling ground water directly back to the sky.',
+                milestoneIndex: 1,
+                focusElement: 'forest-group'
+            },
+            {
+                id: 'condensation',
+                name: 'Condensation',
+                badge: 'Stage 2: Atmosphere Cooling',
+                hotspot: 'hotspot-condensation',
+                title: 'Condensation (Cloud Formation)',
+                desc: 'As warm water vapor rises higher, air pressure decreases and temperatures drop. The vapor cools and transitions back into minute droplets of liquid water or microscopic ice crystals, gathering around atmospheric particles (aerosols) to build clouds.',
+                academic: 'Phase shift: Gas to Liquid. Latent heat is released into the surrounding atmosphere during cloud accumulation.',
+                milestoneIndex: 2,
+                focusElement: 'svg-clouds'
+            },
+            {
+                id: 'precipitation',
+                name: 'Precipitation',
+                badge: 'Stage 3: Downpour / Snowfall',
+                hotspot: 'hotspot-precipitation',
+                title: 'Precipitation (Downpour)',
+                desc: 'When billions of tiny cloud droplets collide and grow large, they become too heavy to remain suspended. Gravity pulls them back to Earth as rain, snow, sleet, or hail. Note: Sleet/Snow happens when temperature drops near or below 0°C.',
+                academic: 'Driven strictly by GRAVITY. Key factor in dispersing freshwater resources across continents.',
+                milestoneIndex: 3,
+                focusElement: 'heavy-cloud'
+            },
+            {
+                id: 'runoff',
+                name: 'Surface Runoff',
+                badge: 'Stage 4: Overland Transport',
+                hotspot: 'hotspot-runoff',
+                title: 'Surface Runoff (River Runoff)',
+                desc: 'Precipitation sliding down high mountains and land contours flows into streams and rivers. This water flows back towards ocean collection basins. Paved cities (Urbanization) block absorption, creating heavy runoff and potential flooding!',
+                academic: 'Driven by gravity and topographies. Runoff plays a major role in weathering rocks and eroding soil minerals.',
+                milestoneIndex: 4,
+                focusElement: 'ocean-body'
+            },
+            {
+                id: 'infiltration',
+                name: 'Infiltration & Percolation',
+                badge: 'Stage 5: Sub-Surface Absorption',
+                hotspot: 'hotspot-infiltration',
+                title: 'Infiltration (Groundwater Absorption)',
+                desc: 'A significant portion of precipitated freshwater soaks deep into the porous soil and rock layers. This process replenishes aquifers and underground water tables, feeding plant root networks and maintaining geological stability.',
+                academic: 'Gravity draws water down through permeable earth layers. High soil absorption reduces surface pooling and soil erosion.',
+                milestoneIndex: 4,
+                focusElement: 'water-table'
+            }
+        ];
+        
+        let currentTourIndex = 0;
+
+        // Interactive Quiz Database (Targeting middle school hydrology)
+        const quizQuestions = [
+            {
+                q: "What provides the primary heat source and energy input that drives the entire water cycle?",
+                choices: [
+                    "Earth's deep volcanic geothermal core",
+                    "Solar radiant heat from the Sun",
+                    "Gravitational interactions from the Moon",
+                    "Fossil fuel thermal exhaust"
+                ],
+                correct: 1,
+                explain: "Correct! The Sun's solar energy warms oceans, lakes, and forests, providing the thermal energy required to drive phase transitions like evaporation."
+            },
+            {
+                q: "Under what conditions does precipitation fall from clouds in the form of solid snow instead of rain?",
+                choices: [
+                    "When humidity approaches exactly 50%",
+                    "When temperatures in the atmosphere drop near or below freezing (0°C)",
+                    "When surface winds are incredibly fast",
+                    "During high sun evaporation events"
+                ],
+                correct: 1,
+                explain: "Great job! If atmospheric or ground temperature drops below freezing (0°C), condensing moisture solidifies into snow crystals rather than liquid rain."
+            },
+            {
+                q: "If humans asphalt over green fields with concrete roads (Urbanization), what happens to Infiltration and Runoff?",
+                choices: [
+                    "Infiltration decreases, increasing hazardous Surface Runoff",
+                    "Infiltration increases, stopping Runoff",
+                    "Both infiltration and runoff fall to zero",
+                    "The water table automatically overflows with pristine water"
+                ],
+                correct: 0,
+                explain: "Spot on! Impervious surfaces like concrete block natural absorption (Infiltration), forcing water to travel over the ground as Surface Runoff instead, rising erosion risks."
+            },
+            {
+                q: "Which specific hydrological stage is defined as 'water vapor gas cooling down and converting into liquid water droplets to form dense clouds'?",
+                choices: [
+                    "Evaporation",
+                    "Precipitation",
+                    "Infiltration",
+                    "Condensation"
+                ],
+                correct: 3,
+                explain: "Bingo! Condensation occurs when vapor cools and transitions from gas back to liquid droplets, grouping together to construct clouds."
+            }
+        ];
+        
+        let currentQuizIndex = 0;
+        let quizScoreCount = 0;
+
+        // Setup Particle Canvas Loop Elements
+        const canvas = document.getElementById('simulation-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animationFrameId;
+
+        // Particle Class definition for rain, snow, evaporation bubbles, transpiration, and sub-surface filtration
+        class HydrologicalParticle {
+            constructor(type, x, y) {
+                this.type = type; // 'evap', 'transp', 'rain', 'snow', 'infil', 'runoff'
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || 0;
+                this.size = Math.random() * 2 + 1;
+                this.speedY = 0;
+                this.speedX = 0;
+                this.opacity = Math.random() * 0.5 + 0.4;
+                this.color = '';
+                this.angle = Math.random() * Math.PI * 2;
+                
+                this.init();
+            }
+
+            init() {
+                if (this.type === 'rain') {
+                    this.speedY = Math.random() * 4 + 5;
+                    this.speedX = (temperature > 30) ? (Math.random() * 2 - 1) * 2 : (Math.random() * 1.5 - 0.75); // angled rains on high winds
+                    this.size = Math.random() * 1.5 + 1.2;
+                    this.color = `rgba(14, 165, 233, ${this.opacity})`;
+                } else if (this.type === 'snow') {
+                    this.speedY = Math.random() * 1 + 1;
+                    this.speedX = Math.random() * 1.5 - 0.75;
+                    this.size = Math.random() * 3 + 1.5;
+                    this.color = `rgba(248, 250, 252, ${this.opacity})`;
+                } else if (this.type === 'evap') {
+                    this.y = canvas.height - 110 - Math.random() * 20; // Starts around water surface
+                    this.speedY = -(Math.random() * 1.5 + 0.8) * (temperature / 20); // Scaled by temperature
+                    this.speedX = Math.random() * 1 - 0.5;
+                    this.size = Math.random() * 3.5 + 1.5;
+                    this.color = `rgba(186, 230, 253, ${this.opacity * 0.85})`;
+                } else if (this.type === 'transp') {
+                    this.y = canvas.height - 130 - Math.random() * 30; // Starts around plant cover
+                    this.speedY = -(Math.random() * 1.2 + 0.6) * (temperature / 22);
+                    this.speedX = Math.random() * 0.8 - 0.4;
+                    this.size = Math.random() * 3 + 1;
+                    this.color = `rgba(134, 239, 172, ${this.opacity * 0.75})`;
+                } else if (this.type === 'infil') {
+                    this.y = canvas.height - 100 - Math.random() * 15;
+                    this.speedY = (Math.random() * 0.8 + 0.3); // Drifts down
+                    this.speedX = Math.random() * 0.4 - 0.2;
+                    this.size = Math.random() * 2 + 1;
+                    this.color = `rgba(3, 105, 161, ${this.opacity})`;
+                }
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                // Handle boundary updates
+                if (this.type === 'rain' || this.type === 'snow') {
+                    // hits soil saturation point or ocean
+                    if (this.y > canvas.height - 100) {
+                        if (this.x < canvas.width * 0.5 && !isUrbanized) {
+                            // Converts to infiltration on green terrain
+                            this.type = 'infil';
+                            this.init();
+                        } else {
+                            // resets or floats off
+                            this.y = Math.random() * 50 + 50;
+                            this.x = Math.random() * canvas.width;
+                        }
+                    }
+                } else if (this.type === 'evap' || this.type === 'transp') {
+                    // Rises into clouds then disappears
+                    if (this.y < 120) {
+                        this.y = canvas.height - 100 - Math.random() * 30;
+                        this.x = Math.random() * canvas.width;
+                    }
+                } else if (this.type === 'infil') {
+                    // percolates deep down to groundwater table
+                    if (this.y > canvas.height) {
+                        this.y = canvas.height - 100;
+                        this.x = Math.random() * (canvas.width * 0.45);
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.beginPath();
+                if (this.type === 'rain') {
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = this.size;
+                    ctx.moveTo(this.x, this.y);
+                    ctx.lineTo(this.x + this.speedX, this.y + 8);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = this.color;
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Initialize particles based on environmental controls
+        function configureParticles() {
+            particles = [];
+            
+            // Evaporation bubbles (Scaled by temperature)
+            const numEvap = Math.floor((temperature / 5) * 6) + 5;
+            for (let i = 0; i < numEvap; i++) {
+                // Generated mostly over the Ocean area (Right hemisphere of simulator)
+                const rx = canvas.width * 0.45 + Math.random() * (canvas.width * 0.55);
+                particles.push(new HydrologicalParticle('evap', rx));
+            }
+
+            // Transpiration bubbles from forests (Unless urbanization replaces forest)
+            if (!isUrbanized) {
+                const numTransp = Math.floor((temperature / 8) * 4) + 2;
+                for (let i = 0; i < numTransp; i++) {
+                    const rx = Math.random() * (canvas.width * 0.4);
+                    particles.push(new HydrologicalParticle('transp', rx));
+                }
+            }
+
+            // Precipitation particles depending on Overcast levels
+            // Cloud Overcast levels: 1 = Clear/None, 2 = Moderate, 3 = Dense Overcast
+            if (cloudOvercast >= 2) {
+                const precipCount = cloudOvercast === 2 ? 30 : 70;
+                const pType = temperature <= 3 ? 'snow' : 'rain';
+                for (let i = 0; i < precipCount; i++) {
+                    particles.push(new HydrologicalParticle(pType, Math.random() * canvas.width, Math.random() * 150 + 100));
+                }
+            }
+
+            // Infiltration particles (Only possible if vegetation/nature exists)
+            if (!isUrbanized) {
+                const numInfil = 15;
+                for (let i = 0; i < numInfil; i++) {
+                    const rx = Math.random() * (canvas.width * 0.4);
+                    particles.push(new HydrologicalParticle('infil', rx, canvas.height - 100 - Math.random() * 60));
+                }
+            }
+        }
+
+        // Main Animation Canvas Loop
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw surface runoff flows manually in canvas based on precip levels and urbanization
+            if (cloudOvercast >= 2) {
+                ctx.fillStyle = isUrbanized ? '#fca5a5' : '#7dd3fc'; // Turbid/gray runoff when city is built
+                // Runoff flow sliding down mountainside
+                ctx.beginPath();
+                ctx.arc(330 + Math.sin(Date.now() / 200) * 3, 310 + (Date.now() / 15) % 110, isUrbanized ? 4 : 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Render and update individual environmental particles
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            animationFrameId = requestAnimationFrame(animateCanvas);
+        }
+
+        // Updates current stage descriptive content dynamically
+        function setInteractiveStage(index) {
+            currentTourIndex = index;
+            const stage = tourStages[index];
+            
+            // Update Active Badge
+            const badge = document.getElementById('stage-badge');
+            badge.innerText = stage.badge;
+            badge.className = "bg-sky-500/10 text-sky-400 border border-sky-400/30 font-bold text-xs uppercase px-2.5 py-1 rounded-md tracking-wider animate-pulse";
+            
+            // Update Mini Tip
+            document.getElementById('stage-mini-tip').innerHTML = `Focusing stage: <strong class="text-white">${stage.name}</strong>. Learn more details in the info panel below!`;
+
+            // Update main details info box below
+            document.getElementById('info-title').innerText = stage.title;
+            document.getElementById('info-desc').innerText = stage.desc;
+            document.getElementById('info-academic').innerText = stage.academic;
+
+            // Change style icon based on stage to support visually immersive feeling
+            const iconBox = document.getElementById('info-icon-box');
+            let iconMarkup = '<i class="fa-solid fa-droplet"></i>';
+            if (stage.id === 'evaporation') {
+                iconMarkup = '<i class="fa-solid fa-sun text-yellow-400"></i>';
+                iconBox.className = "p-3 bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 rounded-xl text-2xl shrink-0";
+            } else if (stage.id === 'transpiration') {
+                iconMarkup = '<i class="fa-solid fa-seedling text-emerald-400"></i>';
+                iconBox.className = "p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-2xl shrink-0";
+            } else if (stage.id === 'condensation') {
+                iconMarkup = '<i class="fa-solid fa-cloud text-sky-300"></i>';
+                iconBox.className = "p-3 bg-sky-500/10 border border-sky-500/20 text-sky-400 rounded-xl text-2xl shrink-0";
+            } else if (stage.id === 'precipitation') {
+                iconMarkup = '<i class="fa-solid fa-cloud-showers-heavy text-indigo-400"></i>';
+                iconBox.className = "p-3 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-xl text-2xl shrink-0";
+            } else if (stage.id === 'runoff') {
+                iconMarkup = '<i class="fa-solid fa-water text-rose-400"></i>';
+                iconBox.className = "p-3 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl text-2xl shrink-0";
+            } else if (stage.id === 'infiltration') {
+                iconMarkup = '<i class="fa-solid fa-arrow-down-long text-blue-300"></i>';
+                iconBox.className = "p-3 bg-blue-500/10 border border-blue-500/20 text-blue-300 rounded-xl text-2xl shrink-0";
+            }
+            iconBox.innerHTML = iconMarkup;
+
+            // Highlight corresponding hotspot orbit
+            tourStages.forEach((s) => {
+                const el = document.getElementById(s.hotspot);
+                if (el) {
+                    el.setAttribute('stroke-width', '1.5');
+                    el.setAttribute('stroke', s.id === 'evaporation' ? 'rgba(56, 189, 248, 0.4)' : s.id === 'condensation' ? 'rgba(251, 146, 60, 0.4)' : 'rgba(192, 132, 252, 0.4)');
+                }
+            });
+            const activeEl = document.getElementById(stage.hotspot);
+            if (activeEl) {
+                activeEl.setAttribute('stroke-width', '4');
+                activeEl.setAttribute('stroke', '#38bdf8');
+            }
+
+            // Trigger Visual Pulse on related layout element
+            const focusTarget = document.getElementById(stage.focusElement);
+            if (focusTarget) {
+                // remove focus class from all
+                document.querySelectorAll('.tour-active').forEach(item => item.classList.remove('tour-active'));
+                focusTarget.classList.add('tour-active');
+            }
+
+            // Tick Academic Milestones checkbox in sidebar
+            const milestoneId = `icon-m${stage.milestoneIndex}`;
+            const textId = `text-m${stage.milestoneIndex}`;
+            const iconEl = document.getElementById(milestoneId);
+            const textEl = document.getElementById(textId);
+            if (iconEl && textEl) {
+                iconEl.className = "fa-solid fa-circle-check text-emerald-400";
+                textEl.className = "text-slate-200 font-semibold";
+            }
+        }
+
+        // Fast Setup Dynamic Hotspot click events
+        function setupDiagramEvents() {
+            tourStages.forEach((stage, idx) => {
+                const hotspot = document.getElementById(stage.hotspot);
+                if (hotspot) {
+                    hotspot.addEventListener('click', () => {
+                        setInteractiveStage(idx);
+                    });
+                }
+            });
+            
+            // Allow clicking elements directly like sun, clouds and forest
+            document.getElementById('sun-element').addEventListener('click', () => {
+                setInteractiveStage(0); // evaporation
+            });
+            document.getElementById('forest-group').addEventListener('click', () => {
+                setInteractiveStage(1); // transpiration
+            });
+            document.getElementById('cloud-left').addEventListener('click', () => {
+                setInteractiveStage(2); // condensation
+            });
+            document.getElementById('cloud-mid').addEventListener('click', () => {
+                setInteractiveStage(2); // condensation
+            });
+            document.getElementById('ocean-body').addEventListener('click', () => {
+                setInteractiveStage(4); // runoff / collection
+            });
+        }
+
+        // Quiz System implementation
+        function renderQuizQuestion() {
+            const currentQ = quizQuestions[currentQuizIndex];
+            document.getElementById('quiz-question').innerText = `${currentQuizIndex + 1}. ${currentQ.q}`;
+            
+            const answersBox = document.getElementById('quiz-answers');
+            answersBox.innerHTML = '';
+            
+            currentQ.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left bg-slate-800 hover:bg-slate-700 hover:border-sky-500 text-slate-300 hover:text-white px-3 py-2 rounded-xl text-xs transition border border-slate-700/60 flex items-center justify-between";
+                btn.innerHTML = `<span>${choice}</span> <i class="fa-regular fa-circle text-[10px] text-slate-500"></i>`;
+                
+                btn.addEventListener('click', () => checkQuizAnswer(index, btn));
+                answersBox.appendChild(btn);
+            });
+
+            document.getElementById('quiz-feedback').className = "hidden mt-3 p-2.5 rounded-lg text-xs leading-relaxed";
+            document.getElementById('btn-next-quiz').className = "hidden";
+        }
+
+        function checkQuizAnswer(selectedIndex, clickedBtn) {
+            const currentQ = quizQuestions[currentQuizIndex];
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const answersBox = document.getElementById('quiz-answers');
+            
+            // Lock answers interaction
+            Array.from(answersBox.children).forEach(btn => btn.disabled = true);
+            
+            if (selectedIndex === currentQ.correct) {
+                // Correct choice
+                clickedBtn.className = "w-full text-left bg-emerald-950 border-2 border-emerald-500 text-emerald-200 px-3 py-2 rounded-xl text-xs flex items-center justify-between";
+                clickedBtn.querySelector('i').className = "fa-solid fa-circle-check text-emerald-400 text-xs";
+                
+                feedbackBox.innerHTML = `<span class="font-bold flex items-center gap-1"><i class="fa-solid fa-check"></i> Fantastic! Correct!</span> ${currentQ.explain}`;
+                feedbackBox.className = "block mt-3 bg-emerald-950/50 border border-emerald-500/30 text-emerald-300 p-2.5 rounded-lg text-xs leading-relaxed";
+                
+                quizScoreCount++;
+                document.getElementById('quiz-score').innerText = `${quizScoreCount} / ${quizQuestions.length} Answered Correctly`;
+            } else {
+                // Incorrect choice
+                clickedBtn.className = "w-full text-left bg-rose-950 border-2 border-rose-500 text-rose-200 px-3 py-2 rounded-xl text-xs flex items-center justify-between";
+                clickedBtn.querySelector('i').className = "fa-solid fa-circle-xmark text-rose-400 text-xs";
+                
+                // Highlight the correct alternative
+                const correctBtn = answersBox.children[currentQ.correct];
+                correctBtn.className = "w-full text-left bg-emerald-950 border border-emerald-500 text-emerald-200 px-3 py-2 rounded-xl text-xs flex items-center justify-between";
+                
+                feedbackBox.innerHTML = `<span class="font-bold flex items-center gap-1"><i class="fa-solid fa-circle-info"></i> Not quite right!</span> ${currentQ.explain}`;
+                feedbackBox.className = "block mt-3 bg-rose-950/40 border border-rose-500/30 text-rose-300 p-2.5 rounded-lg text-xs leading-relaxed";
+            }
+
+            // Show next question button
+            document.getElementById('btn-next-quiz').className = "block mt-3 w-full bg-sky-600 hover:bg-sky-500 text-white py-1.5 rounded-lg text-xs font-bold transition shadow-md";
+        }
+
+        function triggerNextQuizQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex < quizQuestions.length) {
+                renderQuizQuestion();
+            } else {
+                // Quiz completed - trigger celebration modal
+                showCustomModal(
+                    "fa-solid fa-trophy text-yellow-400",
+                    "Hydrology Challenge Complete!",
+                    `Incredible work exploring the Water Cycle! You answered ${quizScoreCount} out of ${quizQuestions.length} challenges successfully. Practice makes progress!`,
+                    "Restart Quiz Challenge"
+                );
+                
+                // Reset Quiz Index
+                currentQuizIndex = 0;
+                quizScoreCount = 0;
+                document.getElementById('quiz-score').innerText = `${quizScoreCount} / ${quizQuestions.length} Answered Correctly`;
+                renderQuizQuestion();
+            }
+        }
+
+        // Helper custom app dialog popup (replacing raw alerts)
+        function showCustomModal(iconClass, title, message, buttonText) {
+            document.getElementById('alert-icon').className = iconClass;
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-message').innerText = message;
+            document.getElementById('alert-close').innerText = buttonText || "Continue Studying";
+            
+            const modal = document.getElementById('custom-alert-box');
+            modal.className = "fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center z-[100] p-4";
+        }
+
+        // Environmental Adjustments Logic Functions
+        function updateEnvironment() {
+            // Slider 1: Temperature changes
+            const tempVal = parseInt(document.getElementById('slider-temp').value);
+            temperature = tempVal;
+            document.getElementById('label-temp').innerText = `${tempVal}°C`;
+            
+            // Visual updates according to Temperature
+            const snowCapLeft = document.getElementById('snow-cap-left');
+            const snowCapRight = document.getElementById('snow-cap-right');
+            const evapStatus = document.getElementById('status-evap-rate');
+            const precipStatus = document.getElementById('status-precip-mode');
+
+            if (tempVal <= 3) {
+                // Freezing, snow peaks accumulate!
+                snowCapLeft.setAttribute('fill', '#ffffff');
+                snowCapLeft.setAttribute('points', '150,200 110,250 190,250');
+                snowCapRight.setAttribute('fill', '#ffffff');
+                snowCapRight.setAttribute('points', '480,180 435,235 525,235');
+                evapStatus.innerText = "Very Low";
+                precipStatus.innerText = "Snow / Freeze";
+            } else if (tempVal >= 35) {
+                // Hot evaporation peak! Snow caps shrink
+                snowCapLeft.setAttribute('fill', '#64748b'); // dirty grey rocky color
+                snowCapLeft.setAttribute('points', '150,200 135,220 165,220');
+                snowCapRight.setAttribute('fill', '#64748b');
+                snowCapRight.setAttribute('points', '480,180 465,210 495,210');
+                evapStatus.innerText = "Extreme Heat";
+                precipStatus.innerText = "Heavy Rains";
+            } else {
+                // Moderate normal templates
+                snowCapLeft.setAttribute('fill', '#cbd5e1');
+                snowCapLeft.setAttribute('points', '150,200 120,240 180,240');
+                snowCapRight.setAttribute('fill', '#cbd5e1');
+                snowCapRight.setAttribute('points', '480,180 445,225 515,225');
+                evapStatus.innerText = "Normal";
+                precipStatus.innerText = "Standard Rain";
+            }
+
+            // Slider 2: Clouds and Overcast levels
+            const cloudsVal = parseInt(document.getElementById('slider-clouds').value);
+            cloudOvercast = cloudsVal;
+            const cloudLabel = document.getElementById('label-clouds');
+            const heavyCloud = document.getElementById('heavy-cloud');
+            
+            if (cloudsVal === 1) {
+                cloudLabel.innerText = "Low / Clear";
+                heavyCloud.setAttribute('opacity', '0');
+            } else if (cloudsVal === 2) {
+                cloudLabel.innerText = "Moderate";
+                heavyCloud.setAttribute('opacity', '0.45');
+            } else {
+                cloudLabel.innerText = "Overcast / Rainy";
+                heavyCloud.setAttribute('opacity', '0.95');
+            }
+
+            // Regenerate canvas physics particle system to match adjustments
+            configureParticles();
+        }
+
+        function resetEnvironmentSettings() {
+            document.getElementById('slider-temp').value = 25;
+            document.getElementById('slider-clouds').value = 2;
+            document.getElementById('toggle-human').checked = false;
+            document.getElementById('toggle-night').checked = false;
+            
+            isUrbanized = false;
+            isNight = false;
+            
+            // Sync slider tracks and switches
+            document.getElementById('toggle-track').className = "w-10 h-6 bg-slate-700 rounded-full transition-colors duration-300";
+            document.getElementById('toggle-thumb').className = "absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300";
+            document.getElementById('toggle-night-track').className = "w-10 h-6 bg-slate-700 rounded-full transition-colors duration-300";
+            document.getElementById('toggle-night-thumb').className = "absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300";
+            
+            // Redraw cities opacity
+            document.getElementById('urban-area').setAttribute('opacity', '0');
+            
+            // Restore forest
+            document.getElementById('forest-group').setAttribute('opacity', '1');
+            document.getElementById('status-transp').innerText = "Dense";
+
+            // Restore skies
+            document.getElementById('sky-overlay').className = "absolute inset-0 bg-black opacity-0 transition-opacity duration-1000 pointer-events-none z-10";
+            document.getElementById('sun-element').style.opacity = "1";
+            document.getElementById('moon-element').style.opacity = "0";
+
+            updateEnvironment();
+            showCustomModal("fa-solid fa-arrows-rotate text-emerald-400", "Environment Restored", "All ecological and weather factors have been restored to default pristine middle-school curriculum settings.", "Begin Exploration");
+        }
+
+        // Set UI size matching
+        function handleWindowResize() {
+            // Find container bounding box and resize canvas overlay correctly
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            
+            configureParticles();
+        }
+
+        // Global Initialization on Window loading
+        window.onload = function() {
+            // Resize handler setup
+            handleWindowResize();
+            window.addEventListener('resize', handleWindowResize);
+
+            // Bind Environmental sliders
+            document.getElementById('slider-temp').addEventListener('input', updateEnvironment);
+            document.getElementById('slider-clouds').addEventListener('input', updateEnvironment);
+            
+            // Urbanization Toggle Actions
+            document.getElementById('toggle-human').addEventListener('change', function(e) {
+                isUrbanized = e.target.checked;
+                const track = document.getElementById('toggle-track');
+                const thumb = document.getElementById('toggle-thumb');
+                const cityGroup = document.getElementById('urban-area');
+                const forestGroup = document.getElementById('forest-group');
+                
+                if (isUrbanized) {
+                    track.className = "w-10 h-6 bg-amber-500 rounded-full transition-colors duration-300";
+                    thumb.className = "absolute left-5 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300";
+                    cityGroup.setAttribute('opacity', '1');
+                    forestGroup.setAttribute('opacity', '0.25'); // Deforestation side-effect
+                    document.getElementById('status-transp').innerText = "Very Low";
+                    
+                    showCustomModal(
+                        "fa-solid fa-triangle-exclamation text-amber-500",
+                        "Human Impact Triggered!",
+                        "Building cities overlays green fields with asphalt. This blocks critical sub-surface Infiltration, causing rains to run off directly as heavy surface runoffs. This accelerates local erosion and river volume surges!",
+                        "Examine runoff"
+                    );
+                    setInteractiveStage(4); // auto navigate to runoff stage
+                } else {
+                    track.className = "w-10 h-6 bg-slate-700 rounded-full transition-colors duration-300";
+                    thumb.className = "absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300";
+                    cityGroup.setAttribute('opacity', '0');
+                    forestGroup.setAttribute('opacity', '1');
+                    document.getElementById('status-transp').innerText = "Dense";
+                }
+                configureParticles();
+            });
+
+            // Night Mode Toggle Actions
+            document.getElementById('toggle-night').addEventListener('change', function(e) {
+                isNight = e.target.checked;
+                const track = document.getElementById('toggle-night-track');
+                const thumb = document.getElementById('toggle-night-thumb');
+                const skyOverlay = document.getElementById('sky-overlay');
+                const sun = document.getElementById('sun-element');
+                const moon = document.getElementById('moon-element');
+
+                if (isNight) {
+                    track.className = "w-10 h-6 bg-indigo-600 rounded-full transition-colors duration-300";
+                    thumb.className = "absolute left-5 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300";
+                    skyOverlay.className = "absolute inset-0 bg-black opacity-65 transition-opacity duration-1000 pointer-events-none z-10";
+                    sun.style.opacity = "0";
+                    sun.style.pointerEvents = "none";
+                    moon.style.opacity = "1";
+                    moon.style.pointerEvents = "auto";
+                    
+                    // Natural temperature drop at night
+                    document.getElementById('slider-temp').value = 10;
+                } else {
+                    track.className = "w-10 h-6 bg-slate-700 rounded-full transition-colors duration-300";
+                    thumb.className = "absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform duration-300";
+                    skyOverlay.className = "absolute inset-0 bg-black opacity-0 transition-opacity duration-1000 pointer-events-none z-10";
+                    sun.style.opacity = "1";
+                    sun.style.pointerEvents = "auto";
+                    moon.style.opacity = "0";
+                    moon.style.pointerEvents = "none";
+                    
+                    // Return normal daylight temperature
+                    document.getElementById('slider-temp').value = 25;
+                }
+                updateEnvironment();
+            });
+
+            // Button Navigations & Resets
+            document.getElementById('btn-next-step').addEventListener('click', () => {
+                let nextIdx = (currentTourIndex + 1) % tourStages.length;
+                setInteractiveStage(nextIdx);
+            });
+            document.getElementById('btn-restart-tour').addEventListener('click', () => {
+                // Reset achievements milestones and route back to Stage 1
+                for (let i = 1; i <= 4; i++) {
+                    document.getElementById(`icon-m${i}`).className = "fa-solid fa-circle-check text-slate-600";
+                    document.getElementById(`text-m${i}`).className = "text-slate-400";
+                }
+                setInteractiveStage(0);
+                showCustomModal("fa-solid fa-route text-sky-400", "Guided Tour Initiated", "Follow the sequential steps highlighted across the hydro-scene using the 'Next Stage' navigator!", "Let's Go");
+            });
+            document.getElementById('btn-reset-env').addEventListener('click', resetEnvironmentSettings);
+
+            // Modal dialog close button
+            document.getElementById('alert-close').addEventListener('click', () => {
+                document.getElementById('custom-alert-box').className = "fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center z-[100] p-4";
+            });
+
+            // Quiz navigation bindings
+            document.getElementById('btn-next-quiz').addEventListener('click', triggerNextQuizQuestion);
+
+            // Set Initial values
+            setupDiagramEvents();
+            setInteractiveStage(0); // Evaporation as startup stage focus
+            renderQuizQuestion();
+            updateEnvironment();
+
+            // Fact ticker rotation sequence
+            const facts = [
+                "Water on Earth has been recycled for over 3.8 billion years!",
+                "Plants release water via transpiration through microscopic stomata.",
+                "Sun heat acts as the direct engine that drives the entire water cycle.",
+                "Water is the only natural substance on Earth found in solid, liquid, and gas phases!",
+                "Over 97% of Earth's total water is salt-saturated ocean water."
+            ];
+            let factIdx = 0;
+            setInterval(() => {
+                factIdx = (factIdx + 1) % facts.length;
+                document.getElementById('fact-ticker').innerText = facts[factIdx];
+            }, 8000);
+
+            // Start particle compilation
+            animateCanvas();
+        };
+    </script>
+</body>
+</html>
